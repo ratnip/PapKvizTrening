@@ -37,7 +37,7 @@ Rbr.;Pitanje;Odgovor
 36;Koji je službeni jezik Monaka?;Francuski
 37;Koji je francuski prekomorski departman u Južnoj Americi?;Francuska Gvajana
 38;S kojom državom Francuska ima najdulju kopnenu granicu?;Brazil
-39;Kako se zove svemirski centar u Francuskoj Gvajani?;Gvajanski svemirski centar (kod Kouroua)
+39;Kako se zove svemirski francuski svemirski centar u Južnoj Americi?;Gvajanski svemirski centar (kod Kouroua)
 40;Koji je glavni grad Francuske Polinezije?;Papeete
 41;Koji je najveći otok Francuske Polinezije?;Tahiti
 42;Koji je glavni grad Nove Kaledonije?;Nouméa
@@ -73,7 +73,7 @@ Rbr.;Pitanje;Odgovor
 72;Koja se francuska riječ u Québecu koristi za e-mail?;Courriel
 73;Što znači québečka riječ dépanneur?;Mala trgovina mješovitom robom
 74;Kako se zove francuski sleng koji obrće slogove?;Verlan
-75;Od kojeg izraza dolazi naziv verlan?;L'envers (obrnuto)
+75;Od kojeg izraza dolazi sleng naziv za izvrtanje riječi verlan?;L'envers (obrnuto)
 76;Koju riječ u verlanu predstavlja meuf?;Femme (žena)
 77;Koju riječ u verlanu predstavlja ouf?;Fou (lud)
 78;Koja je institucija osnovana 1635. radi njegovanja francuskog jezika?;Académie française
@@ -104,8 +104,8 @@ Rbr.;Pitanje;Odgovor
 103;Kako se zvao uređaj braće Lumière?;Cinématographe
 104;Tko je snimio film Put na Mjesec iz 1902.?;Georges Méliès
 105;Tko je izumio stetoskop?;René Laennec
-106;Tko je razvio ranu mehaničku računsku napravu Pascaline?;Blaise Pascal
-107;Koja je mjerna jedinica nazvana po Pascalu?;Paskal (tlak)
+106;Tko je razvio ranu mehaničku napravu nazvanu po njemu?;Blaise Pascal (Pascalina)
+107;Koja je mjerna jedinica nazvana tlak nazvana po francuskom znanstveniku?;Paskal
 108;Koji je francuski znanstvenik dao ime jedinici električne struje?;André-Marie Ampère
 109;Koji je francuski fizičar otkrio prirodnu radioaktivnost 1896.?;Henri Becquerel
 110;Koja je znanstvenica osvojila Nobelove nagrade za fiziku i kemiju?;Marie Curie
@@ -114,7 +114,7 @@ Rbr.;Pitanje;Odgovor
 113;Koji je francuski kemičar poznat po zakonu očuvanja mase u kemijskim reakcijama?;Antoine Lavoisier
 114;Koji je francuski matematičar dao ime Kartezijevu koordinatnom sustavu?;René Descartes
 115;Tko je napisao rečenicu Mislim, dakle jesam?;René Descartes
-116;Koji je francuski matematičar dao ime Fourierovoj transformaciji?;Joseph Fourier
+116;Koji je francuski matematičar dao ime jednoj od napojznatijih transformacija?;Joseph Fourier
 117;Koji je izumitelj konstruirao tkalački stan upravljan bušenim karticama?;Joseph-Marie Jacquard
 118;Koji je francuski izumitelj 1826. ili 1827. snimio najstariju sačuvanu fotografiju iz fotoaparata?;Nicéphore Niépce
 119;Kako se zove fotografski postupak koji je 1839. javno predstavio Louis Daguerre?;Dagerotipija
@@ -131,7 +131,7 @@ Rbr.;Pitanje;Odgovor
 130;U kojoj je kanadskoj pokrajini osnovan Cirque du Soleil 1984.?;Québec (Baie-Saint-Paul)
 131;Koja francuska tvrtka izdaje serijal Assassin's Creed?;Ubisoft (prva igra razvijena u Ubisoft Montréalu)
 132;Kako se zove francuski razvojni studio poznat po igri Rayman?;Ubisoft Montpellier (izvorni Rayman: Ubisoft)
-133;Koji je francuski startup razvio modele umjetne inteligencije Mistral?;Mistral AI
+133;Koji je francuski startup razvio jedan od najnaprednijih europskih modela umjetne inteligencije?;Mistral AI
 134;Koja je francuska kompanija poznata po navigacijskim kartama s crvenim vodičem za restorane?;Michelin
 135;Koja su braća osnovala tvrtku Michelin 1889.?;André i Édouard Michelin
 136;Koji je prvi veliki međunarodni francuski biciklistički Tour pokrenut 1903.?;Tour de France
@@ -201,7 +201,7 @@ Rbr.;Pitanje;Odgovor
 200;Kako se u jugozapadnoj Francuskoj često naziva pain au chocolat?;Chocolatine
 201;U kojem je francuskom gradu nastala riblja juha bouillabaisse?;Marseille
 202;Iz koje francuske regije potječe ratatouille?;Provansa (osobito Nica)
-203;Iz koje regije potječe quiche lorraine?;Lorraine (Lorena)
+203;Iz koje regije potječe quiche ______?;Lorraine (Lorena)
 204;Koja je glavna razlika između slatkih bretonskih crêpes i slanih galettes?;Galettes se tradicionalno rade od heljdinog brašna
 205;Koja je glavna namirnica u jelu aligot uz sir?;Krumpir
 206;Koji sir tradicionalno ide u tartiflette?;Reblochon
@@ -216,13 +216,13 @@ Rbr.;Pitanje;Odgovor
 215;Koji francuski kolačić u obliku školjke spominje Marcel Proust?;Madeleine
 216;Kako se zove slastica od dviju bademovih puslica s nadjevom?;Macaron
 217;Koji je kolač iz Bordeauxa prepoznatljiv po tamnoj karameliziranoj kori i mekanom središtu?;Canelé
-218;Iz kojeg mjesta u Normandiji potječe istoimeni sir Camembert?;Camembert
+218;Iz kojeg mjesta u Normandiji potječe istoimeni sir?;Camembert
 219;Koji se francuski plavi sir tradicionalno proizvodi od ovčjeg mlijeka?;Roquefort
-220;Koji je poznati sir iz regije Franche-Comté tvrdi kravlji sir?;Comté
+220;Koji je poznati sir iz regije Franche-______ tvrdi kravlji sir?;Comté
 221;Koje francusko alkoholno piće od jabuka potječe iz Normandije?;Calvados
 222;Koje piće s anisom je posebno povezano s Marseilleom?;Pastis
-223;Iz koje regije mora potjecati pjenušac da bi nosio zaštićeni naziv Champagne?;Champagne
-224;Koje je francusko piće od grožđa povezano s gradom Cognac?;Konjak
+223;Iz koje regije mora potjecati pjenušac da bi nosio istoimeni zaštićeni naziv?;Champagne
+224;Koje je francusko piće od grožđa povezano s istoimenim gradom?;Konjak
 225;Koje je drugo francusko vinsko žestoko piće tradicionalno iz Gaskonje?;Armagnac
 226;Koja je glavna razlika između belgijskih briselskih i liège vafla?;Liège vafli su gušći, s bisernim šećerom; briselski su laganiji i pravokutni
 227;Koje belgijsko jelo kombinira dagnje i pomfrit?;Moules-frites
