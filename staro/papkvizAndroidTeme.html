@@ -358,10 +358,62 @@
         ];
 
         const SUPERSETS = { 1: 'pubquizFinal.csv', 2: 'pubquiz2.csv' };
-        // Nove teme dodaj ovdje; id mora ostati jedinstven i nepromijenjen.
-        const THEMES = [
-            { id: 'svjetski_ratovi', name: 'Svjetski ratovi', file: 'Svjetski_ratovi.csv' }
-        ];
+        // Prazno = automatsko prepoznavanje standardne GitHub Pages adrese.
+        // Za vlastitu domenu ili drukčiju granu ovdje se može upisati konfiguracija.
+        const GITHUB = { owner: '', repo: '', branch: 'gh-pages', directory: null };
+        let THEMES = [];
+
+        function githubLocation() {
+            const host = location.hostname.match(/^(.+)\.github\.io$/i);
+            const parts = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+            const owner = GITHUB.owner || host?.[1];
+            const repo = GITHUB.repo || parts.shift() || `${owner}.github.io`;
+            if (GITHUB.repo && parts[0] === GITHUB.repo) parts.shift();
+            if (!owner) throw new Error('Nije moguće prepoznati GitHub repozitorij.');
+            // Kod korisničkih stranica prvi segment je mapa, ne repozitorij.
+            if (!GITHUB.repo && repo.toLowerCase().endsWith('.html')) {
+                parts.unshift(repo);
+                return { owner, repo: `${owner}.github.io`, directory: GITHUB.directory ?? parts.slice(0, -1).join('/') };
+            }
+            if (location.pathname.endsWith('/') === false && parts.length) parts.pop();
+            return { owner, repo, directory: GITHUB.directory ?? parts.join('/') };
+        }
+
+        function topicsFromFiles(files) {
+            const names = [...new Set(files)].filter(name => /^Tema_.+\.csv$/i.test(name));
+            const topics = names.map(file => {
+                const stem = file.slice(5, -4);
+                return { id: stem === 'Svjetski_ratovi' ? 'svjetski_ratovi' : 'file:' + stem,
+                    name: stem.replace(/_/g, ' '), file };
+            });
+            // Kompatibilnost sa starom datotekom dok je korisnik ne preimenuje.
+            if (files.includes('Svjetski_ratovi.csv') && !topics.some(t => t.id === 'svjetski_ratovi')) {
+                topics.push({ id: 'svjetski_ratovi', name: 'Svjetski ratovi', file: 'Svjetski_ratovi.csv' });
+            }
+            return topics.sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+        }
+
+        async function discoverThemes() {
+            const { owner, repo, directory } = githubLocation();
+            const path = directory.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+            const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+            const cacheKey = `papKvizThemeFilesV1:${owner}/${repo}/${GITHUB.branch}/${directory}`;
+            try {
+                const response = await fetch(`${base}?ref=${encodeURIComponent(GITHUB.branch)}`, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`GitHub API: HTTP ${response.status}`);
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error('GitHub nije vratio popis datoteka.');
+                const files = data.filter(item => item.type === 'file').map(item => item.name);
+                try { localStorage.setItem(cacheKey, JSON.stringify(files)); } catch {}
+                return { topics: topicsFromFiles(files), cached: false };
+            } catch (error) {
+                let cached;
+                try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
+                if (Array.isArray(cached)) return { topics: topicsFromFiles(cached), cached: true };
+                throw error;
+            }
+        }
+
         const LAST_THEME_KEY = 'papKvizAndroidLastThemeV1';
         let themeData = new Map();
         let themeErrors = new Map();
@@ -417,7 +469,7 @@
         const changeSetButton = document.getElementById('change-set');
 
         async function loadCSV(file) {
-            const response = await fetch(file, { cache: 'no-store' });
+            const response = await fetch(encodeURIComponent(file), { cache: 'no-store' });
             if (!response.ok) throw new Error('CSV datoteka nije pronađena.');
             const data = await response.text();
 
@@ -907,9 +959,12 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.className = 'set-button';
-                button.innerHTML = isThematic()
-                    ? `<strong>${set.name}</strong><span>${count} pitanja</span>`
-                    : `<strong>Set ${set.id}</strong><span>${set.min}-${set.max}</span>`;
+                const title = document.createElement('strong');
+                title.textContent = isThematic() ? set.name : `Set ${set.id}`;
+                const subtitle = document.createElement('span');
+                subtitle.textContent = isThematic() ? `${count} pitanja` : `${set.min}-${set.max}`;
+                button.appendChild(title);
+                button.appendChild(subtitle);
                 button.disabled = isLoading || count === 0;
                 if (!count) button.innerHTML += `<span style="display:block">${themeErrors.has(set.id) ? "Greška pri učitavanju" : "Još nema pitanja"}</span>`;
                 button.onclick = () => startSet(set);
@@ -977,6 +1032,7 @@
             isLoading = true;
             activeSuperset = id;
             activeTopic = null;
+            THEMES = [];
             themeData = new Map();
             themeErrors = new Map();
             document.getElementById('selection-heading').textContent = isThematic() ? 'Odaberi temu' : 'Odaberi set';
@@ -1002,12 +1058,16 @@
             renderSetButtons();
             try {
                 if (isThematic()) {
+                    const discovered = await discoverThemes();
+                    THEMES = discovered.topics;
                     await Promise.all(THEMES.map(async topic => {
                         try { themeData.set(topic.id, await loadCSV(topic.file)); }
                         catch (error) { themeErrors.set(topic.id, error); }
                     }));
                     const total = [...themeData.values()].reduce((sum, questions) => sum + questions.length, 0);
                     loadStatus.textContent = `Učitano ${total} pitanja.`;
+                    if (!THEMES.length) loadStatus.textContent = 'Nema datoteka Tema_IME_TEME.csv u ovoj mapi.';
+                    if (discovered.cached) loadStatus.textContent += ' Koristi se posljednji spremljeni popis tema (GitHub trenutno nedostupan).';
                     if (themeErrors.size) {
                         loadStatus.textContent += ` Nije moguće učitati: ${THEMES.filter(t => themeErrors.has(t.id)).map(t => t.file).join(', ')}.`;
                         loadStatus.classList.add('error');
