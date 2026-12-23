@@ -234,7 +234,7 @@
 
         .actions {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
+            grid-template-columns: repeat(12, minmax(0, 1fr));
             gap: 10px;
             margin-top: 10px;
         }
@@ -242,7 +242,7 @@
         .back-button,
         .hard-button,
         .easy-button {
-            grid-column: span 2;
+            grid-column: span 4;
             min-width: 0;
             padding: 0;
             font-size: 1.35rem;
@@ -263,16 +263,25 @@
             color: #fff;
         }
 
-        .actions #show-answer,
-        .actions #show-number {
+        .actions .icon-button {
             grid-column: span 3;
-            padding: 12px 8px;
+            padding: 8px 4px;
+            font-size: 1.65rem;
+            line-height: 1;
+            min-width: 0;
         }
+        .actions #grade-yes { background: #2e7d32; }
+        .actions #grade-no { background: #b71c1c; }
+        .actions button:disabled { background: #555 !important; color: #aaa; }
+        .actions #grade-yes:active:not(:disabled) { background: #1b5e20; }
+        .actions #grade-no:active:not(:disabled) { background: #8e1515; }
+        .actions button:focus-visible { outline: 3px solid #90caf9; outline-offset: 3px; }
 
         .next-button {
             grid-column: 1 / -1;
-            background: var(--success);
+            background: var(--primary);
             min-height: 58px;
+            font-size: 1.65rem;
         }
 
         .status {
@@ -291,10 +300,10 @@
                 grid-template-columns: repeat(3, minmax(0, 1fr));
             }
             .actions {
-                grid-template-columns: 52px 52px 52px minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-columns: repeat(7, minmax(0, 1fr));
             }
             .back-button, .hard-button, .easy-button,
-            .actions #show-answer, .actions #show-number {
+            .actions .icon-button {
                 grid-column: span 1;
             }
         }
@@ -332,11 +341,9 @@
         .stat-cell span { color: var(--muted); font-size: .8rem; }
         .day-row { display: grid; grid-template-columns: 58px 1fr 42px; align-items: center; gap: 8px; margin: 9px 0; font-size: .85rem; }
         .day-row span:last-child { text-align: right; }
-        .grade-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .grade-actions button { min-height: 44px; padding: 8px; font-size: .92rem; }
-        #grade-yes { background: #2e7d32; }
-        #grade-no { background: #8e3535; }
-        .grade-actions button:disabled { background: #555 !important; }
+        #grade-status { margin-top: 0; }
+        .keyboard-help { text-align: center; color: var(--muted); font-size: .78rem; margin: 0; }
+        @media (pointer: coarse) { .keyboard-help { display: none; } }
     </style>
 </head>
 <body>
@@ -427,19 +434,21 @@
                     <p id="number-box" class="result-box"></p>
                     <div id="grade-panel" hidden>
                         <p id="grade-status" class="status">Jesi li znao odgovor?</p>
-                        <div class="grade-actions"><button type="button" id="grade-yes">Znao sam</button><button type="button" id="grade-no">Nisam znao</button></div>
                     </div>
                 </div>
 
                 <div class="actions">
-                    <button id="previous-question" class="back-button" type="button" aria-label="Prethodno pitanje">&lt;</button>
+                    <button id="previous-question" class="back-button" type="button" aria-label="Prethodno pitanje" title="Prethodno pitanje (←)">←</button>
                     <button id="mark-hard" class="hard-button" type="button" aria-label="Označi kao teško">⭐</button>
                     <button id="mark-easy" class="easy-button" type="button" aria-label="Označi kao prelagano" title="Označi kao prelagano" aria-pressed="false">✓</button>
-                    <button id="show-answer" type="button">Pokaži odgovor</button>
-                    <button id="show-number" type="button">Broj pitanja</button>
-                    <button id="next-question" class="next-button" type="button">Dalje</button>
+                    <button id="grade-yes" class="icon-button" type="button" aria-label="Znao sam, sljedeće pitanje" title="Znao sam + dalje (↑)">↑</button>
+                    <button id="grade-no" class="icon-button" type="button" aria-label="Nisam znao, pokaži odgovor" title="Nisam znao + pokaži odgovor (↓)">↓</button>
+                    <button id="show-answer" class="icon-button" type="button" aria-label="Pokaži odgovor" title="Pokaži odgovor (Enter)">👁</button>
+                    <button id="show-number" class="icon-button" type="button" aria-label="Broj pitanja" title="Broj pitanja (N)">#</button>
+                    <button id="next-question" class="next-button" type="button" aria-label="Dalje" title="Dalje (→)">→</button>
                 </div>
 
+                <p class="keyboard-help">↑ Znao + dalje · ↓ Nisam znao · Enter Odgovor · N Broj · ← / → Pitanja</p>
                 <p id="quiz-status" class="status"></p>
                 <button id="restart-session" class="small-button" type="button">Novi krug</button>
             </div>
@@ -622,9 +631,9 @@
             dayStat().views++;
             persistStats();
         }
-        function gradeQuestion(correct) {
+        function gradeQuestion(correct, allowHidden = false) {
             const entry = history[currentIndex];
-            if (!currentQuestion || !answerVisible || !entry || entry.rated != null || isAnimating) return;
+            if (!currentQuestion || (!answerVisible && !allowHidden) || !entry || entry.rated != null || isAnimating) return;
             if (!entry.viewRecorded) recordView(currentQuestion);
             const record = stats.questions[statsId(currentQuestion)] ||= { views: 0, correct: 0, wrong: 0, streak: 0 };
             const field = correct ? 'correct' : 'wrong';
@@ -642,14 +651,26 @@
         }
         function updateGradePanel() {
             const entry = history[currentIndex];
-            gradePanel.hidden = !currentQuestion || !answerVisible;
             const rated = entry?.rated;
+            gradePanel.hidden = !currentQuestion || (!answerVisible && rated == null);
             gradeStatus.textContent = rated == null ? 'Jesi li znao odgovor?' : rated ? 'Zabilježeno: znao sam ✓' : 'Zabilježeno: nisam znao';
-            gradeYes.disabled = rated != null;
-            gradeNo.disabled = rated != null;
+            gradeYes.disabled = !currentQuestion;
+            gradeNo.disabled = !currentQuestion || rated != null;
+            gradeYes.setAttribute('aria-label', rated == null ? 'Znao sam, sljedeće pitanje' : 'Sljedeće pitanje, već ocijenjeno');
+            gradeYes.title = rated == null ? 'Znao sam + dalje (↑)' : 'Dalje, već ocijenjeno (↑)';
         }
-        gradeYes.onclick = () => gradeQuestion(true);
-        gradeNo.onclick = () => gradeQuestion(false);
+        function knowAndNext() {
+            if (!currentQuestion || isAnimating || isLoading) return;
+            gradeQuestion(true, true);
+            goNext();
+        }
+        function dontKnowAndReveal() {
+            if (!currentQuestion || isAnimating || isLoading || history[currentIndex]?.rated != null) return;
+            gradeQuestion(false, true);
+            if (!answerVisible) showAnswerButton.click();
+        }
+        gradeYes.onclick = knowAndNext;
+        gradeNo.onclick = dontKnowAndReveal;
         function renderStatistics() {
             const records = Object.values(stats.questions);
             const sum = field => records.reduce((n, item) => n + (item[field] || 0), 0);
@@ -1062,6 +1083,8 @@
             progress.textContent = total ? `Završeno · ${total}/${total}` : '';
             setQuizProgress(total,total);
             gradePanel.hidden=true;
+            gradeYes.disabled=true;
+            gradeNo.disabled=true;
             previousButton.disabled = eligibleHistoryIndex(history.length, -1) < 0;
             hardButton.disabled = true;
             hardButton.classList.remove('active');
@@ -1071,7 +1094,9 @@
             easyButton.setAttribute('aria-pressed', 'false');
             showAnswerButton.disabled = true;
             showNumberButton.disabled = true;
-            nextButton.textContent = 'Kreni ispočetka';
+            nextButton.textContent = '↻ Kreni ispočetka';
+            nextButton.setAttribute('aria-label','Kreni ispočetka');
+            nextButton.title='Kreni ispočetka (→)';
             nextButton.onclick = () => startSet(activeSet, true);
             saveProgress();
         }
@@ -1091,7 +1116,9 @@
             updateQuizNavigation();
             hardButton.disabled = false;
             easyButton.disabled = false;
-            nextButton.textContent = 'Dalje';
+            nextButton.textContent = '→';
+            nextButton.setAttribute('aria-label','Dalje');
+            nextButton.title='Dalje (→)';
             nextButton.onclick = goNext;
             applyRevealState();
             saveProgress();
@@ -1242,17 +1269,20 @@
         }
 
         function handleKeyboardNavigation(event) {
-            if (!isQuizActive() || isTypingOrButtonTarget(event.target)) return;
-
-            if (event.key === 'ArrowLeft') {
-                event.preventDefault();
-                if (!previousButton.disabled) goPrevious();
-            }
-
-            if (event.key === 'ArrowRight') {
-                event.preventDefault();
-                if (!nextButton.disabled) nextButton.click();
-            }
+            if (!isQuizActive() || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const target = event.target;
+            if (target?.isContentEditable || target?.closest?.('input, textarea, select, [contenteditable="true"], a')) return;
+            const key = event.key.toLowerCase();
+            const actions = {
+                arrowleft: previousButton, arrowright: nextButton,
+                arrowup: gradeYes, arrowdown: gradeNo,
+                enter: showAnswerButton, n: showNumberButton
+            };
+            const button = actions[key];
+            if (!button) return;
+            event.preventDefault();
+            if (event.repeat || isAnimating || isLoading || button.disabled) return;
+            button.click();
         }
 
         let touchStartX = 0;
@@ -1507,7 +1537,7 @@
             const indicator = document.getElementById('gamepad-status');
             const help = document.getElementById('gamepad-help');
             const labels = {
-                quiz: '← / L1 Prethodno · → / R1 Dalje · ✕ Odgovor · □ Broj · △ Teško · R2 Prelagano · ↑ Znao · ↓ Nisam znao · ○ Izbornik · Options Novi krug',
+                quiz: '← / L1 Prethodno · → / R1 Dalje · ✕ Odgovor · □ Broj · △ Teško · R2 Prelagano · ↑ Znao + dalje · ↓ Nisam znao + odgovor · ○ Izbornik · Options Novi krug',
                 menu: 'Strelice: odabir · ✕: potvrda · na izborniku sezone ili broja pitanja ← / →: promjena vrijednosti'
             };
             let selectedPad = null;
@@ -1587,8 +1617,8 @@
                     else if (pressed(3)) clickEnabled(hardButton);
                     else if (pressed(7)) clickEnabled(easyButton);
                     else if (pressed(9)) clickEnabled(restartSession);
-                    else if (pressed(12) && !gradePanel.hidden) clickEnabled(gradeYes);
-                    else if (pressed(13) && !gradePanel.hidden) clickEnabled(gradeNo);
+                    else if (pressed(12)) clickEnabled(gradeYes);
+                    else if (pressed(13)) clickEnabled(gradeNo);
                     else if (pressed(14) || pressed(4)) clickEnabled(previousButton);
                     else if (pressed(15) || pressed(5)) clickEnabled(nextButton);
                 } else {
