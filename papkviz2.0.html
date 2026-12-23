@@ -234,18 +234,19 @@
 
         .actions {
             display: grid;
-            grid-template-columns: repeat(12, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 10px;
             margin-top: 10px;
         }
 
-        .back-button,
-        .hard-button,
-        .easy-button {
-            grid-column: span 4;
+        .actions button {
+            grid-column: span 1;
             min-width: 0;
-            padding: 0;
-            font-size: 1.35rem;
+            height: 56px;
+            min-height: 56px;
+            padding: 8px 4px;
+            font-size: 1.65rem;
+            line-height: 1;
         }
 
         .hard-button,
@@ -263,12 +264,9 @@
             color: #fff;
         }
 
-        .actions .icon-button {
-            grid-column: span 3;
-            padding: 8px 4px;
-            font-size: 1.65rem;
-            line-height: 1;
-            min-width: 0;
+        .actions #show-answer,
+        .actions #show-number {
+            background: #424242;
         }
         .actions #grade-yes { background: #2e7d32; }
         .actions #grade-no { background: #b71c1c; }
@@ -278,10 +276,7 @@
         .actions button:focus-visible { outline: 3px solid #90caf9; outline-offset: 3px; }
 
         .next-button {
-            grid-column: 1 / -1;
             background: var(--primary);
-            min-height: 58px;
-            font-size: 1.65rem;
         }
 
         .status {
@@ -298,13 +293,6 @@
         @media (min-width: 520px) {
             .set-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
-            }
-            .actions {
-                grid-template-columns: repeat(7, minmax(0, 1fr));
-            }
-            .back-button, .hard-button, .easy-button,
-            .actions .icon-button {
-                grid-column: span 1;
             }
         }
 
@@ -438,17 +426,17 @@
                 </div>
 
                 <div class="actions">
-                    <button id="previous-question" class="back-button" type="button" aria-label="Prethodno pitanje" title="Prethodno pitanje (←)">←</button>
+                    <button id="grade-yes" class="icon-button" type="button" aria-label="Znao sam, sljedeće pitanje" title="Znao sam + dalje (↑)">↑</button>
+                    <button id="grade-no" class="icon-button" type="button" aria-label="Nisam znao, sljedeće pitanje" title="Nisam znao + dalje (↓)">↓</button>
                     <button id="mark-hard" class="hard-button" type="button" aria-label="Označi kao teško">⭐</button>
                     <button id="mark-easy" class="easy-button" type="button" aria-label="Označi kao prelagano" title="Označi kao prelagano" aria-pressed="false">✓</button>
-                    <button id="grade-yes" class="icon-button" type="button" aria-label="Znao sam, sljedeće pitanje" title="Znao sam + dalje (↑)">↑</button>
-                    <button id="grade-no" class="icon-button" type="button" aria-label="Nisam znao, pokaži odgovor" title="Nisam znao + pokaži odgovor (↓)">↓</button>
+                    <button id="previous-question" class="back-button" type="button" aria-label="Prethodno pitanje" title="Prethodno pitanje (←)">←</button>
                     <button id="show-answer" class="icon-button" type="button" aria-label="Pokaži odgovor" title="Pokaži odgovor (Enter)">👁</button>
                     <button id="show-number" class="icon-button" type="button" aria-label="Broj pitanja" title="Broj pitanja (N)">#</button>
                     <button id="next-question" class="next-button" type="button" aria-label="Dalje" title="Dalje (→)">→</button>
                 </div>
 
-                <p class="keyboard-help">↑ Znao + dalje · ↓ Nisam znao · Enter Odgovor · N Broj · ← / → Pitanja</p>
+                <p class="keyboard-help">↑ Znao + dalje · ↓ Nisam znao + dalje · Enter Odgovor · N Broj · ← / → Pitanja</p>
                 <p id="quiz-status" class="status"></p>
                 <button id="restart-session" class="small-button" type="button">Novi krug</button>
             </div>
@@ -655,7 +643,9 @@
             gradePanel.hidden = !currentQuestion || (!answerVisible && rated == null);
             gradeStatus.textContent = rated == null ? 'Jesi li znao odgovor?' : rated ? 'Zabilježeno: znao sam ✓' : 'Zabilježeno: nisam znao';
             gradeYes.disabled = !currentQuestion;
-            gradeNo.disabled = !currentQuestion || rated != null;
+            gradeNo.disabled = !currentQuestion;
+            gradeNo.setAttribute('aria-label', rated == null ? 'Nisam znao, sljedeće pitanje' : 'Sljedeće pitanje, već ocijenjeno');
+            gradeNo.title = rated == null ? 'Nisam znao + dalje (↓)' : 'Dalje, već ocijenjeno (↓)';
             gradeYes.setAttribute('aria-label', rated == null ? 'Znao sam, sljedeće pitanje' : 'Sljedeće pitanje, već ocijenjeno');
             gradeYes.title = rated == null ? 'Znao sam + dalje (↑)' : 'Dalje, već ocijenjeno (↑)';
         }
@@ -664,13 +654,13 @@
             gradeQuestion(true, true);
             goNext();
         }
-        function dontKnowAndReveal() {
-            if (!currentQuestion || isAnimating || isLoading || history[currentIndex]?.rated != null) return;
+        function dontKnowAndNext() {
+            if (!currentQuestion || isAnimating || isLoading) return;
             gradeQuestion(false, true);
-            if (!answerVisible) showAnswerButton.click();
+            goNext();
         }
         gradeYes.onclick = knowAndNext;
-        gradeNo.onclick = dontKnowAndReveal;
+        gradeNo.onclick = dontKnowAndNext;
         function renderStatistics() {
             const records = Object.values(stats.questions);
             const sum = field => records.reduce((n, item) => n + (item[field] || 0), 0);
@@ -1094,7 +1084,7 @@
             easyButton.setAttribute('aria-pressed', 'false');
             showAnswerButton.disabled = true;
             showNumberButton.disabled = true;
-            nextButton.textContent = '↻ Kreni ispočetka';
+            nextButton.textContent = '↻';
             nextButton.setAttribute('aria-label','Kreni ispočetka');
             nextButton.title='Kreni ispočetka (→)';
             nextButton.onclick = () => startSet(activeSet, true);
@@ -1537,7 +1527,7 @@
             const indicator = document.getElementById('gamepad-status');
             const help = document.getElementById('gamepad-help');
             const labels = {
-                quiz: '← / L1 Prethodno · → / R1 Dalje · ✕ Odgovor · □ Broj · △ Teško · R2 Prelagano · ↑ Znao + dalje · ↓ Nisam znao + odgovor · ○ Izbornik · Options Novi krug',
+                quiz: '← / L1 Prethodno · → / R1 Dalje · ✕ Odgovor · □ Broj · △ Teško · R2 Prelagano · ↑ Znao + dalje · ↓ Nisam znao + dalje · ○ Izbornik · Options Novi krug',
                 menu: 'Strelice: odabir · ✕: potvrda · na izborniku sezone ili broja pitanja ← / →: promjena vrijednosti'
             };
             let selectedPad = null;
