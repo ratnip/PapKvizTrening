@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>Pap Kviz 2.0</title>
+    <style>
+        :root {
+            --bg: #000;
+            --card: #121212;
+            --card-2: #1b1b1b;
+            --text: #f2f2f2;
+            --muted: #bdbdbd;
+            --border: #333;
+            --primary: #1565c0;
+            --primary-pressed: #0d47a1;
+            --success: #2e7d32;
+            --danger: #b71c1c;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            padding: env(safe-area-inset-top) 14px env(safe-area-inset-bottom);
+        }
+
+        .app {
+            width: 100%;
+            max-width: 620px;
+            min-height: 100vh;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(#000 78%, rgba(0, 0, 0, 0));
+            padding: 14px 0 18px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.35rem, 6vw, 2rem);
+            line-height: 1.15;
+            text-align: center;
+        }
+
+        h2 {
+            margin: 0 0 12px;
+            font-size: 1.2rem;
+        }
+
+        p {
+            line-height: 1.45;
+        }
+
+        .screen {
+            display: none;
+            flex: 1;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .superset-select {
+            width: 100%; min-height: 52px; padding: 12px 14px;
+            margin: 8px 0 18px; border: 1px solid var(--border);
+            border-radius: 14px; background: var(--card-2);
+            color: var(--text); font: inherit;
+        }
+
+        .set-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 18px;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            background: var(--card-2);
+            color: var(--text);
+            font-size: 1rem;
+            user-select: none;
+        }
+
+        .option-row input {
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            accent-color: var(--primary);
+        }
+
+        .option-row span {
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        button {
+            width: 100%;
+            min-height: 52px;
+            padding: 14px 16px;
+            border: 0;
+            border-radius: 14px;
+            background: var(--primary);
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            background: var(--primary-pressed);
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #555;
+            color: #aaa;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .set-button {
+            min-height: 72px;
+            background: var(--card-2);
+            border: 1px solid #444;
+        }
+
+        .set-button strong {
+            display: block;
+            font-size: 1.35rem;
+            margin-bottom: 4px;
+        }
+
+        .set-button span {
+            color: var(--muted);
+            font-size: 0.92rem;
+            font-weight: 400;
+        }
+
+        .quiz-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            color: var(--muted);
+            font-size: 0.95rem;
+        }
+
+        .small-button {
+            width: auto;
+            min-height: 38px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #333;
+            font-size: 0.9rem;
+        }
+
+        .question-card {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            will-change: transform, opacity;
+            transition: transform 180ms ease, opacity 180ms ease;
+            touch-action: pan-y;
+        }
+
+        .question-card.dragging {
+            transition: none;
+        }
+
+        .question-text {
+            margin: 0;
+            font-size: clamp(1.25rem, 6vw, 1.75rem);
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+
+        .reveals {
+            display: grid;
+            gap: 10px;
+        }
+
+        .result-box {
+            display: none;
+            margin: 0;
+            padding: 14px;
+            border-radius: 14px;
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            font-size: 1.08rem;
+            overflow-wrap: anywhere;
+        }
+
+        .result-box.visible {
+            display: block;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .back-button,
+        .hard-button,
+        .easy-button {
+            grid-column: span 2;
+            min-width: 0;
+            padding: 0;
+            font-size: 1.35rem;
+        }
+
+        .hard-button,
+        .easy-button {
+            background: #424242;
+        }
+
+        .hard-button.active {
+            background: #f9a825;
+            color: #111;
+        }
+
+        .easy-button.active {
+            background: #2e7d32;
+            color: #fff;
+        }
+
+        .actions #show-answer,
+        .actions #show-number {
+            grid-column: span 3;
+            padding: 12px 8px;
+        }
+
+        .next-button {
+            grid-column: 1 / -1;
+            background: var(--success);
+            min-height: 58px;
+        }
+
+        .status {
+            color: var(--muted);
+            text-align: center;
+            margin: 12px 0 0;
+            min-height: 1.4em;
+        }
+
+        .error {
+            color: #ff8a80;
+        }
+
+        @media (min-width: 520px) {
+            .set-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .actions {
+                grid-template-columns: 52px 52px 52px minmax(0, 1fr) minmax(0, 1fr);
+            }
+            .back-button, .hard-button, .easy-button,
+            .actions #show-answer, .actions #show-number {
+                grid-column: span 1;
+            }
+        }
+
+        .gamepad-selected {
+            outline: 3px solid #90caf9;
+            outline-offset: 3px;
+        }
+        .gamepad-info {
+            margin: 6px 0 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: .79rem;
+            line-height: 1.4;
+        }
+        .gamepad-info[hidden] { display: none; }
+
+        [hidden] { display: none !important; }
+        .progress-track { display: block; width: 100%; height: 9px; border: 0; border-radius: 20px; background: #333; overflow: hidden; appearance: none; }
+        .progress-track::-webkit-progress-bar { background: #333; border-radius: 20px; }
+        .progress-track::-webkit-progress-value { background: #4caf50; border-radius: 20px; }
+        .progress-track::-moz-progress-bar { background: #4caf50; border-radius: 20px; }
+        #quiz-progress { margin: 8px 0 15px; }
+        .set-button .progress-track { height: 5px; margin: 8px 0 4px; }
+        .set-button .session-status { display: block; font-size: .76rem; margin-top: 5px; }
+        .mix-label { display: block; margin-top: 16px; }
+        #mix-config .option-row { margin-top: 8px; }
+        #mix-config .superset-select { margin-bottom: 0; }
+        #set-grid.mixed-grid { grid-template-columns: 1fr; }
+        .stats-toggle { background: #333; margin-top: 14px; }
+        #stats-panel { margin-top: 16px; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat-cell { border: 1px solid #444; padding: 10px; border-radius: 12px; background: var(--card-2); }
+        .stat-cell strong { display: block; font-size: 1.35rem; margin-top: 4px; }
+        .stat-cell span { color: var(--muted); font-size: .8rem; }
+        .day-row { display: grid; grid-template-columns: 58px 1fr 42px; align-items: center; gap: 8px; margin: 9px 0; font-size: .85rem; }
+        .day-row span:last-child { text-align: right; }
+        .grade-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grade-actions button { min-height: 44px; padding: 8px; font-size: .92rem; }
+        #grade-yes { background: #2e7d32; }
+        #grade-no { background: #8e3535; }
+        .grade-actions button:disabled { background: #555 !important; }
+    </style>
+</head>
+<body>
+    <main class="app">
+        <header>
+            <h1>Pap Kviz 2.0</h1>
+            <p id="gamepad-status" class="gamepad-info" role="status" hidden></p>
+            <p id="gamepad-help" class="gamepad-info" hidden></p>
+        </header>
+
+        <section id="set-screen" class="screen active">
+            <div class="card">
+                <select id="superset-select" class="superset-select" aria-label="Sezona">
+                    <option value="1">Sezona 1</option>
+                    <option value="2">Sezona 2</option>
+                    <option value="themes">Tematski</option>
+                    <option value="mixed">Miješano</option>
+                </select>
+                <h2 id="selection-heading">Odaberi set</h2>
+                <p id="selection-description">Prvo odaberi jedan set pitanja. Nakon toga će se pitanja prikazivati jedno po jedno.</p>
+                <div id="mix-config" hidden>
+                    <label class="option-row"><input id="mix-season1" type="checkbox" checked> Sezona 1</label>
+                    <label class="option-row"><input id="mix-season2" type="checkbox" checked> Sezona 2</label>
+                    <label class="option-row"><input id="mix-themes" type="checkbox" checked> Tematska pitanja (sve teme)</label>
+                    <label class="mix-label" for="mix-amount">Broj pitanja</label>
+                    <select class="superset-select" id="mix-amount">
+                        <option value="20">20 pitanja</option><option value="50" selected>50 pitanja</option>
+                        <option value="100">100 pitanja</option><option value="all">Sva dostupna pitanja</option>
+                    </select>
+                </div>
+                <div class="set-grid" id="set-grid"></div>
+
+                <label class="option-row" for="smart-toggle">
+                    <input id="smart-toggle" type="checkbox">
+                    <div>Pametno ponavljanje<br><span>Prednost imaju pitanja koja treba ponoviti. Bez ponavljanja unutar istog kruga.</span></div>
+                </label>
+
+                <label class="option-row" for="animations-toggle">
+                    <input id="animations-toggle" type="checkbox">
+                    <div>
+                        Animacije
+                        <br><span>Uključi vizualni swipe i slide prijelaze.</span>
+                    </div>
+                </label>
+
+                <label class="option-row" for="hard-only-toggle">
+                    <input id="hard-only-toggle" type="checkbox">
+                    <div>
+                        <span id="hard-only-label">Samo teška pitanja (0)</span>
+                        <br><span>Vježbaj samo pitanja koja si označio/la zvjezdicom.</span>
+                    </div>
+                </label>
+
+                <label class="option-row" for="hide-easy-toggle">
+                    <input id="hide-easy-toggle" type="checkbox">
+                    <div>
+                        <span id="hide-easy-label">Preskoči prelagana pitanja (0)</span>
+                        <br><span>Izostavi pitanja označena kvačicom ✓.</span>
+                    </div>
+                </label>
+
+                <p id="load-status" class="status">Učitavam pitanja...</p>
+                <button id="stats-toggle" type="button" class="stats-toggle" aria-expanded="false">Moja statistika</button>
+                <section id="stats-panel" hidden>
+                    <div id="stats-summary" class="stats-grid"></div>
+                    <h3>Aktivnost posljednjih 7 dana</h3>
+                    <div id="stats-days"></div>
+                    <p class="status">Statistika se prikuplja od ove verzije. Ocjene su dobrovoljne.</p>
+                </section>
+            </div>
+        </section>
+
+        <section id="quiz-screen" class="screen">
+            <div class="quiz-topbar">
+                <button id="change-set" class="small-button" type="button">Promijeni set</button>
+                <span id="set-label"></span>
+            </div>
+
+            <div class="card question-card">
+                <div>
+                    <p id="progress" class="status"></p>
+                    <progress id="quiz-progress" class="progress-track" value="0" max="1" aria-label="Napredak treninga"></progress>
+                    <h2 id="question-text" class="question-text"></h2>
+                </div>
+
+                <div class="reveals">
+                    <p id="answer-box" class="result-box"></p>
+                    <p id="number-box" class="result-box"></p>
+                    <div id="grade-panel" hidden>
+                        <p id="grade-status" class="status">Jesi li znao odgovor?</p>
+                        <div class="grade-actions"><button type="button" id="grade-yes">Znao sam</button><button type="button" id="grade-no">Nisam znao</button></div>
+                    </div>
+                </div>
+
+                <div class="actions">
+                    <button id="previous-question" class="back-button" type="button" aria-label="Prethodno pitanje">&lt;</button>
+                    <button id="mark-hard" class="hard-button" type="button" aria-label="Označi kao teško">⭐</button>
+                    <button id="mark-easy" class="easy-button" type="button" aria-label="Označi kao prelagano" title="Označi kao prelagano" aria-pressed="false">✓</button>
+                    <button id="show-answer" type="button">Pokaži odgovor</button>
+                    <button id="show-number" type="button">Broj pitanja</button>
+                    <button id="next-question" class="next-button" type="button">Dalje</button>
+                </div>
+
+                <p id="quiz-status" class="status"></p>
+                <button id="restart-session" class="small-button" type="button">Novi krug</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const SETS = [
+            { id: 1, min: 1, max: 400 },
+            { id: 2, min: 401, max: 800 },
+            { id: 3, min: 801, max: 1200 },
+            { id: 4, min: 1201, max: 1600 },
+            { id: 5, min: 1601, max: 2000 },
+            { id: 6, min: 2001, max: 2400 }
+        ];
+
+        const SUPERSETS = { 1: 'pubquizFinal.csv', 2: 'pubquiz2.csv' };
+        // Prazno = automatsko prepoznavanje standardne GitHub Pages adrese.
+        // Za vlastitu domenu ili drukčiju granu ovdje se može upisati konfiguracija.
+        const GITHUB = { owner: '', repo: '', branch: 'gh-pages', directory: null };
+        let THEMES = [];
+
+        function githubLocation() {
+            const host = location.hostname.match(/^(.+)\.github\.io$/i);
+            const parts = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+            const owner = GITHUB.owner || host?.[1];
+            const repo = GITHUB.repo || parts.shift() || `${owner}.github.io`;
+            if (GITHUB.repo && parts[0] === GITHUB.repo) parts.shift();
+            if (!owner) throw new Error('Nije moguće prepoznati GitHub repozitorij.');
+            // Kod korisničkih stranica prvi segment je mapa, ne repozitorij.
+            if (!GITHUB.repo && repo.toLowerCase().endsWith('.html')) {
+                parts.unshift(repo);
+                return { owner, repo: `${owner}.github.io`, directory: GITHUB.directory ?? parts.slice(0, -1).join('/') };
+            }
+            if (location.pathname.endsWith('/') === false && parts.length) parts.pop();
+            return { owner, repo, directory: GITHUB.directory ?? parts.join('/') };
+        }
+
+        function topicsFromFiles(files) {
+            const names = [...new Set(files)].filter(name => /^Tema_.+\.csv$/i.test(name));
+            const topics = names.map(file => {
+                const stem = file.slice(5, -4);
+                return { id: stem === 'Svjetski_ratovi' ? 'svjetski_ratovi' : 'file:' + stem,
+                    name: stem.replace(/_/g, ' '), file };
+            });
+            // Kompatibilnost sa starom datotekom dok je korisnik ne preimenuje.
+            if (files.includes('Svjetski_ratovi.csv') && !topics.some(t => t.id === 'svjetski_ratovi')) {
+                topics.push({ id: 'svjetski_ratovi', name: 'Svjetski ratovi', file: 'Svjetski_ratovi.csv' });
+            }
+            return topics.sort((a, b) => a.name.localeCompare(b.name, 'hr'));
+        }
+
+        async function discoverThemes() {
+            const { owner, repo, directory } = githubLocation();
+            const path = directory.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+            const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`;
+            const cacheKey = `papKvizThemeFilesV1:${owner}/${repo}/${GITHUB.branch}/${directory}`;
+            try {
+                const response = await fetch(`${base}?ref=${encodeURIComponent(GITHUB.branch)}`, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`GitHub API: HTTP ${response.status}`);
+                const data = await response.json();
+                if (!Array.isArray(data)) throw new Error('GitHub nije vratio popis datoteka.');
+                const files = data.filter(item => item.type === 'file').map(item => item.name);
+                try { localStorage.setItem(cacheKey, JSON.stringify(files)); } catch {}
+                return { topics: topicsFromFiles(files), cached: false };
+            } catch (error) {
+                let cached;
+                try { cached = JSON.parse(localStorage.getItem(cacheKey)); } catch {}
+                if (Array.isArray(cached)) return { topics: topicsFromFiles(cached), cached: true };
+                throw error;
+            }
+        }
+
+        const LAST_THEME_KEY = 'papKvizAndroidLastThemeV1';
+        let themeData = new Map();
+        let themeErrors = new Map();
+        let activeTopic = null;
+        let activeSuperset = '1';
+        const isThematic = () => activeSuperset === 'themes';
+        const isMixed = () => activeSuperset === 'mixed';
+        const storageSuffix = () => isThematic() ? ':theme:' + activeTopic?.id : (activeSuperset === '1' ? '' : ':2');
+        const matchesSet = (q, set) => set.name ? true : q.Rbr >= set.min && q.Rbr <= set.max;
+        const displaySet = set => set.name || `Set ${set.id} (${set.min}-${set.max})`;
+        const endSet = set => set.id.startsWith?.('mix:') ? 'miješanom treningu.' : set.name ? `temi „${set.name}”.` : `Setu ${set.id}.`;
+        let isLoading = false;
+        const legacyProgressKey = () => 'papKvizAndroidProgressV4' + storageSuffix();
+        const PROGRESS_PREFIX = 'papKviz2Progress:';
+        const LAST_PREFIX = 'papKviz2Last:';
+        const STATS_KEY = 'papKviz2StatsV1';
+        let smartEnabled = false;
+        let mixedData = [];
+        let mixedUnavailable = new Set();
+        const modes = () => [Number(hardOnlyEnabled), Number(hideEasyEnabled), Number(smartEnabled)].join('');
+        const progressKeyFor = (set, mode = modes()) => PROGRESS_PREFIX + activeSuperset + ':' + encodeURIComponent(set.id) + ':' + mode;
+        const storageKey = () => progressKeyFor(activeSet);
+        const lastKey = () => LAST_PREFIX + activeSuperset + ':' + modes();
+        const SETTINGS_KEY = 'papKvizAndroidSettingsV2';
+        const hardQuestionsKey = () => 'papKvizAndroidHardQuestionsV1' + storageSuffix();
+        const easyQuestionsKey = () => 'papKvizAndroidEasyQuestionsV1' + storageSuffix();
+        const SWIPE_MIN_DISTANCE = 70;
+        const SWIPE_MAX_VERTICAL_DRIFT = 80;
+        const SWIPE_DRAG_LIMIT = 140;
+        const ANIMATION_MS = 180;
+
+        let allQuestions = [];
+        let activeSet = null;
+        let playedQuestions = new Set();
+        let history = [];
+        let currentIndex = -1;
+        let currentQuestion = null;
+        let answerVisible = false;
+        let numberVisible = false;
+        let isAnimating = false;
+        let animationsEnabled = false;
+        let hardOnlyEnabled = false;
+        let hardQuestions = new Set();
+        let hideEasyEnabled = false;
+        let easyQuestions = new Set();
+
+        const supersetSelect = document.getElementById('superset-select');
+        const setScreen = document.getElementById('set-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const setGrid = document.getElementById('set-grid');
+        const loadStatus = document.getElementById('load-status');
+        const setLabel = document.getElementById('set-label');
+        const animationsToggle = document.getElementById('animations-toggle');
+        const hardOnlyToggle = document.getElementById('hard-only-toggle');
+        const hardOnlyLabel = document.getElementById('hard-only-label');
+        const hideEasyToggle = document.getElementById('hide-easy-toggle');
+        const hideEasyLabel = document.getElementById('hide-easy-label');
+        const progress = document.getElementById('progress');
+        const questionText = document.getElementById('question-text');
+        const answerBox = document.getElementById('answer-box');
+        const numberBox = document.getElementById('number-box');
+        const quizStatus = document.getElementById('quiz-status');
+        const questionCard = document.querySelector('.question-card');
+        const previousButton = document.getElementById('previous-question');
+        const hardButton = document.getElementById('mark-hard');
+        const easyButton = document.getElementById('mark-easy');
+        const showAnswerButton = document.getElementById('show-answer');
+        const showNumberButton = document.getElementById('show-number');
+        const nextButton = document.getElementById('next-question');
+        const changeSetButton = document.getElementById('change-set');
+        const smartToggle = document.getElementById('smart-toggle');
+        const mixConfig = document.getElementById('mix-config');
+        const mixSources = ['mix-season1','mix-season2','mix-themes'].map(id => document.getElementById(id));
+        const mixAmount = document.getElementById('mix-amount');
+        const quizProgress = document.getElementById('quiz-progress');
+        const gradePanel = document.getElementById('grade-panel');
+        const gradeStatus = document.getElementById('grade-status');
+        const gradeYes = document.getElementById('grade-yes');
+        const gradeNo = document.getElementById('grade-no');
+        const restartSession = document.getElementById('restart-session');
+        restartSession.onclick=()=>{if(activeSet&&!isAnimating&&window.confirm('Započeti novi krug? Napredak ovog kruga bit će resetiran, oznake i statistika ostaju.'))startSet(activeSet,true);};
+        const statsToggle = document.getElementById('stats-toggle');
+        const statsPanel = document.getElementById('stats-panel');
+
+        function safeRead(key, fallback) {
+            try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+        }
+        let stats = safeRead(STATS_KEY, { questions: {}, days: {} });
+        if (!stats || !stats.questions || !stats.days) stats = { questions: {}, days: {} };
+        const DAY_MS = 86400000;
+        const dayKey = (date = new Date()) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+        const questionSuffix = q => q.sourceSuffix ?? storageSuffix();
+        const originalNumber = q => q.originalNumber ?? q.Rbr;
+        const statsId = q => JSON.stringify([questionSuffix(q), originalNumber(q)]);
+        const sourceName = q => q.sourceName || (isThematic() ? activeTopic.name : 'Sezona ' + activeSuperset);
+        function statFor(q) { return stats.questions[statsId(q)]; }
+        function persistStats() { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); }
+        function dayStat() { return stats.days[dayKey()] ||= { views: 0, correct: 0, wrong: 0 }; }
+        function recordView(q) {
+            const entry = history[currentIndex];
+            if (!entry || entry.viewRecorded) return;
+            entry.viewRecorded = true;
+            const key = statsId(q);
+            const record = stats.questions[key] ||= { views: 0, correct: 0, wrong: 0, streak: 0 };
+            record.views++;
+            record.lastSeen = Date.now();
+            dayStat().views++;
+            persistStats();
+        }
+        function gradeQuestion(correct) {
+            const entry = history[currentIndex];
+            if (!currentQuestion || !answerVisible || !entry || entry.rated != null || isAnimating) return;
+            if (!entry.viewRecorded) recordView(currentQuestion);
+            const record = stats.questions[statsId(currentQuestion)] ||= { views: 0, correct: 0, wrong: 0, streak: 0 };
+            const field = correct ? 'correct' : 'wrong';
+            record[field]++;
+            dayStat()[field]++;
+            record.streak = correct ? record.streak + 1 : 0;
+            record.lastRated = Date.now();
+            const interval = correct ? Math.min(60, Math.pow(2, Math.min(record.streak, 6))) : 1;
+            const factor = hardQuestions.has(currentQuestion.Rbr) ? .5 : easyQuestions.has(currentQuestion.Rbr) ? 2 : 1;
+            record.due = Date.now() + Math.max(.25, interval * factor) * DAY_MS;
+            entry.rated = correct;
+            persistStats();
+            updateGradePanel();
+            saveProgress();
+        }
+        function updateGradePanel() {
+            const entry = history[currentIndex];
+            gradePanel.hidden = !currentQuestion || !answerVisible;
+            const rated = entry?.rated;
+            gradeStatus.textContent = rated == null ? 'Jesi li znao odgovor?' : rated ? 'Zabilježeno: znao sam ✓' : 'Zabilježeno: nisam znao';
+            gradeYes.disabled = rated != null;
+            gradeNo.disabled = rated != null;
+        }
+        gradeYes.onclick = () => gradeQuestion(true);
+        gradeNo.onclick = () => gradeQuestion(false);
+        function renderStatistics() {
+            const records = Object.values(stats.questions);
+            const sum = field => records.reduce((n, item) => n + (item[field] || 0), 0);
+            let hard = 0, easy = 0;
+            for (let i=0; i<localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (/^papKvizAndroidHardQuestionsV1(?::|$)/.test(key)) hard += readQuestionIds(key).size;
+                if (/^papKvizAndroidEasyQuestionsV1(?::|$)/.test(key)) easy += readQuestionIds(key).size;
+            }
+            const correct = sum('correct'), wrong = sum('wrong');
+            const fields = [['Različitih pitanja', records.length], ['Ukupno pregleda',sum('views')], ['Danas pregleda',stats.days[dayKey()]?.views || 0],
+                ['Uspješnost', correct+wrong ? Math.round(correct/(correct+wrong)*100)+'%' : '—'], ['Znao sam / nisam znao',correct+' / '+wrong], ['Teška ⭐ / prelagana ✓',hard+' / '+easy]];
+            const summary = document.getElementById('stats-summary');
+            summary.replaceChildren();
+            for (const [label,value] of fields) {
+                const cell = document.createElement('div'); cell.className = 'stat-cell';
+                const caption = document.createElement('span'); caption.textContent=label;
+                const num = document.createElement('strong'); num.textContent=value;
+                cell.append(caption,num); summary.append(cell);
+            }
+            const days = Array.from({length:7},(_,i) => {
+                const d = new Date(); d.setDate(d.getDate()-6+i);
+                return { label: d.toLocaleDateString('hr-HR',{weekday:'short'}), count: stats.days[dayKey(d)]?.views || 0 };
+            });
+            const chart = document.getElementById('stats-days'); chart.replaceChildren();
+            const max = Math.max(1,...days.map(d=>d.count));
+            for (const day of days) {
+                const row = document.createElement('div'); row.className='day-row';
+                const lbl=document.createElement('span');lbl.textContent=day.label;
+                const bar=makeProgress(day.count,max);const value=document.createElement('span');value.textContent=day.count;
+                row.append(lbl,bar,value);chart.append(row);
+            }
+        }
+        statsToggle.onclick = () => {
+            statsPanel.hidden = !statsPanel.hidden;
+            statsToggle.setAttribute('aria-expanded',String(!statsPanel.hidden));
+            if (!statsPanel.hidden) renderStatistics();
+        };
+        function makeProgress(value,total) {
+            const el = document.createElement('progress'); el.className='progress-track';
+            el.max=Math.max(1,total); el.value=Math.min(value,el.max); el.setAttribute('aria-label','Napredak');
+            return el;
+        }
+        function setQuizProgress(value,total) { quizProgress.max=Math.max(1,total);quizProgress.value=Math.min(value,quizProgress.max); }
+        function mixedSet() {
+            const selected=mixSources.map(el=>el.checked?'1':'0').join('');
+            return { id:'mix:'+selected+':'+mixAmount.value, name:'Miješani trening', limit:mixAmount.value==='all'?Infinity:Number(mixAmount.value) };
+        }
+        function selectedMixedQuestions() {
+            return mixedData.filter(q=>mixSources[q.sourceIndex].checked);
+        }
+        function prepareMixed() {
+            allQuestions=selectedMixedQuestions();
+            hardQuestions=new Set();easyQuestions=new Set();
+            const bags=new Map();
+            for (const q of allQuestions) {
+                if (!bags.has(q.sourceSuffix)) bags.set(q.sourceSuffix,[
+                    readQuestionIds('papKvizAndroidHardQuestionsV1'+q.sourceSuffix),
+                    readQuestionIds('papKvizAndroidEasyQuestionsV1'+q.sourceSuffix)]);
+                const [h,e]=bags.get(q.sourceSuffix);
+                if(h.has(q.originalNumber))hardQuestions.add(q.Rbr);
+                if(e.has(q.originalNumber))easyQuestions.add(q.Rbr);
+            }
+        }
+        function saveMixedMark(q, type, ids) {
+            const key='papKvizAndroid'+type+'QuestionsV1'+q.sourceSuffix;
+            const original=readQuestionIds(key);
+            if(ids.has(q.Rbr))original.add(q.originalNumber);else original.delete(q.originalNumber);
+            localStorage.setItem(key,JSON.stringify([...original]));
+        }
+        function sessionTotal(eligible=getQuestionsForActiveSet()) {
+            return Math.min(eligible.length, activeSet?.limit ?? Infinity);
+        }
+        function chooseSmart(available) {
+            const now=Date.now();
+            const weights=available.map(q=>{
+                const record=statFor(q);
+                const hard=hardQuestions.has(q.Rbr), easy=easyQuestions.has(q.Rbr);
+                const interval=hard?1:easy?14:4;
+                const due=record?.due ?? ((record?.lastSeen || 0)+interval*DAY_MS);
+                const overdue=(now-due)/DAY_MS;
+                return (hard?3:easy ? .5 : 1) * (overdue>=0?4+Math.min(7,overdue):.18);
+            });
+            let ticket=Math.random()*weights.reduce((a,b)=>a+b,0);
+            for(let i=0;i<weights.length;i++){ticket-=weights[i];if(ticket<=0)return available[i];}
+            return available[available.length-1];
+        }
+        function allSets() { return isMixed() ? [mixedSet()] : isThematic() ? THEMES : SETS; }
+        function savedFor(set) { return safeRead(progressKeyFor(set),null); }
+        function migrateLegacy() {
+            if(isMixed())return;
+            const old=safeRead(legacyProgressKey(),null);
+            if(!old?.activeSetId)return;
+            const set=(isThematic()?THEMES:SETS).find(s=>s.id===old.activeSetId);
+            if(!set)return;
+            const mode=[Number(Boolean(old.hardOnlyEnabled)),Number(Boolean(old.hideEasyEnabled)),0].join('');
+            const key=progressKeyFor(set,mode);
+            if(localStorage.getItem(key)==null) {
+                old.history=Array.isArray(old.history)?old.history.map(e=>({...e,viewRecorded:true})): [];
+                localStorage.setItem(key,JSON.stringify(old));
+                if(localStorage.getItem(LAST_PREFIX+activeSuperset+':'+mode)==null)
+                    localStorage.setItem(LAST_PREFIX+activeSuperset+':'+mode,JSON.stringify(set.id));
+            }
+        }
+        function selectDataset(set) {
+            if(isThematic()) {
+                activeTopic=set;allQuestions=themeData.get(set.id)||[];
+                hardQuestions=new Set();loadHardQuestions();loadEasyQuestions();
+                localStorage.setItem(LAST_THEME_KEY,set.id);
+                migrateLegacy();
+            } else if(isMixed()) prepareMixed();
+        }
+        function mixedBlocked() { return isMixed() && mixSources.some((el,i)=>el.checked && mixedUnavailable.has(i)); }
+        function openSet(set) {
+            if(mixedBlocked())return;
+            selectDataset(set);
+            const saved=savedFor(set);
+            if(saved && restoreProgress(saved))return;
+            startSet(set,true);
+        }
+        async function loadThemes() {
+            const discovered=await discoverThemes();
+            THEMES=discovered.topics;
+            await Promise.all(THEMES.map(async topic=>{
+                try { themeData.set(topic.id,await loadCSV(topic.file)); }
+                catch(error){themeErrors.set(topic.id,error);}
+            }));
+            return discovered;
+        }
+        async function loadMixed() {
+            const errors=[];const rows=[];
+            const add=(questions,suffix,index,name)=> {
+                for(const q of questions) rows.push({...q,originalNumber:q.Rbr,sourceSuffix:suffix,sourceIndex:index,sourceName:name,Rbr:JSON.stringify([suffix,q.Rbr])});
+            };
+            await Promise.all([
+                ...['1','2'].map(async (id,index)=>{
+                    try{add(await loadCSV(SUPERSETS[id]),id==='1'?'':':2',index,'Sezona '+id);}
+                    catch{errors.push('Sezona '+id);mixedUnavailable.add(index);}
+                }),
+                (async()=>{try{const info=await loadThemes();for(const t of THEMES)if(themeData.has(t.id))add(themeData.get(t.id),':theme:'+t.id,2,t.name);else {errors.push(t.name);mixedUnavailable.add(2);}
+                    if(info.cached)errors.push('popis tema iz predmemorije');
+                }catch{errors.push('Tematski');mixedUnavailable.add(2);}})()
+            ]);
+            mixedData=rows;
+            prepareMixed();
+            return errors;
+        }
+
+        async function loadCSV(file) {
+            const response = await fetch(encodeURIComponent(file), { cache: 'no-store' });
+            if (!response.ok) throw new Error('CSV datoteka nije pronađena.');
+            const data = await response.text();
+
+            return data.split(/\r?\n/).slice(1)
+                .map(row => row.split(';').map(cell => cell.trim()))
+                .filter(columns => columns.length >= 3 && columns[0])
+                .map(([Rbr, Tekst, Odgovor, Tezina]) => ({
+                    Rbr: parseInt(Rbr, 10),
+                    Tekst,
+                    Odgovor,
+                    Tezina: parseInt(Tezina, 10)
+                }))
+                .filter(q => Number.isFinite(q.Rbr) && q.Tekst);
+        }
+
+        function questionMatchesFilters(q, hardIds = hardQuestions, easyIds = easyQuestions) {
+            return (!hardOnlyEnabled || hardIds.has(q.Rbr)) &&
+                (!hideEasyEnabled || !easyIds.has(q.Rbr));
+        }
+
+        function getQuestionsForActiveSet() {
+            if (!activeSet) return [];
+            return allQuestions.filter(q =>
+                matchesSet(q, activeSet) &&
+                questionMatchesFilters(q)
+            );
+        }
+
+        function readQuestionIds(key) {
+            try {
+                const ids = JSON.parse(localStorage.getItem(key) || '[]');
+                return new Set(Array.isArray(ids) ? ids.map(Number).filter(Number.isFinite) : []);
+            } catch { return new Set(); }
+        }
+
+        function updateHideEasyLabel() {
+            const count = isThematic() && !activeSet
+                ? THEMES.reduce((sum, topic) => {
+                    const ids = readQuestionIds('papKvizAndroidEasyQuestionsV1:theme:' + topic.id);
+                    return sum + (themeData.get(topic.id) || []).filter(q => ids.has(q.Rbr)).length;
+                }, 0)
+                : allQuestions.filter(q => easyQuestions.has(q.Rbr) && (!activeSet || matchesSet(q, activeSet))).length;
+            hideEasyLabel.textContent = `Preskoči prelagana pitanja (${count})`;
+        }
+
+        function updateFilterLabels() {
+            updateHardOnlyLabel();
+            updateHideEasyLabel();
+        }
+
+        function loadEasyQuestions() {
+            easyQuestions = readQuestionIds(easyQuestionsKey());
+        }
+
+        function saveEasyQuestions() {
+            if (isMixed()) saveMixedMark(currentQuestion,'Easy',easyQuestions);
+            else localStorage.setItem(easyQuestionsKey(), JSON.stringify(Array.from(easyQuestions)));
+            updateHideEasyLabel();
+        }
+
+        function getHardCountForSet(set) {
+            if (!set || set.name) return hardQuestions.size;
+            return Array.from(hardQuestions).filter(rbr => rbr >= set.min && rbr <= set.max).length;
+        }
+
+        function updateHardOnlyLabel() {
+            const count = isThematic() && !activeSet
+                ? THEMES.reduce((sum, topic) => {
+                    try {
+                        const ids = new Set(JSON.parse(localStorage.getItem('papKvizAndroidHardQuestionsV1:theme:' + topic.id) || '[]').map(Number));
+                        return sum + (themeData.get(topic.id) || []).filter(q => ids.has(q.Rbr)).length;
+                    } catch { return sum; }
+                }, 0)
+                : activeSet ? getHardCountForSet(activeSet) : hardQuestions.size;
+            hardOnlyLabel.textContent = `Samo teška pitanja (${count})`;
+        }
+
+        function loadHardQuestions() {
+            try {
+                const raw = localStorage.getItem(hardQuestionsKey());
+                if (!raw) return;
+                hardQuestions = new Set(JSON.parse(raw).map(Number).filter(Number.isFinite));
+            } catch (error) {
+                localStorage.removeItem(hardQuestionsKey());
+                hardQuestions = new Set();
+            }
+        }
+
+        function saveHardQuestions() {
+            if (isMixed()) saveMixedMark(currentQuestion,'Hard',hardQuestions);
+            else localStorage.setItem(hardQuestionsKey(), JSON.stringify(Array.from(hardQuestions)));
+            updateHardOnlyLabel();
+        }
+
+        function saveProgress() {
+            if (!activeSet) return;
+            const progressData = { activeSetId: activeSet.id, playedQuestions: [...playedQuestions], history,
+                currentIndex, hardOnlyEnabled, hideEasyEnabled, smartEnabled, savedAt: Date.now() };
+            localStorage.setItem(storageKey(), JSON.stringify(progressData));
+            localStorage.setItem(lastKey(),JSON.stringify(activeSet.id));
+        }
+
+        function loadSavedProgress() {
+            return activeSet ? savedFor(activeSet) : null;
+        }
+
+        function clearProgress() {
+            if(activeSet)localStorage.removeItem(storageKey());
+        }
+
+        function loadSettings() {
+            try {
+                const raw = localStorage.getItem(SETTINGS_KEY);
+                if (!raw) return;
+                const settings = JSON.parse(raw);
+                activeSuperset = ['1', '2', 'themes', 'mixed'].includes(settings.activeSuperset) ? settings.activeSuperset : '1';
+                supersetSelect.value = activeSuperset;
+                smartEnabled=Boolean(settings.smartEnabled);
+                smartToggle.checked=smartEnabled;
+                if(Array.isArray(settings.mixSources))mixSources.forEach((el,i)=>el.checked=Boolean(settings.mixSources[i]));
+                if(['20','50','100','all'].includes(settings.mixAmount))mixAmount.value=settings.mixAmount;
+                animationsEnabled = Boolean(settings.animationsEnabled);
+                hardOnlyEnabled = Boolean(settings.hardOnlyEnabled);
+                hideEasyEnabled = Boolean(settings.hideEasyEnabled);
+                animationsToggle.checked = animationsEnabled;
+                hardOnlyToggle.checked = hardOnlyEnabled;
+                hideEasyToggle.checked = hideEasyEnabled;
+            } catch (error) {
+                localStorage.removeItem(SETTINGS_KEY);
+                animationsEnabled = false;
+                hardOnlyEnabled = false;
+                hideEasyEnabled = false;
+                animationsToggle.checked = false;
+                hardOnlyToggle.checked = false;
+                hideEasyToggle.checked = false;
+            }
+        }
+
+        function saveSettings() {
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify({ animationsEnabled, hardOnlyEnabled, hideEasyEnabled, activeSuperset, smartEnabled, mixSources:mixSources.map(el=>el.checked),mixAmount:mixAmount.value }));
+        }
+
+        function getRandomQuestion() {
+            const eligible=getQuestionsForActiveSet();
+            if(eligible.filter(q=>playedQuestions.has(q.Rbr)).length>=sessionTotal(eligible))return null;
+            const availableQuestions=eligible.filter(q=>!playedQuestions.has(q.Rbr));
+            if(!availableQuestions.length)return null;
+            const question=smartEnabled?chooseSmart(availableQuestions):availableQuestions[Math.floor(Math.random()*availableQuestions.length)];
+            playedQuestions.add(question.Rbr);
+            return question;
+        }
+
+        function showScreen(screen) {
+            setScreen.classList.toggle('active', screen === 'set');
+            quizScreen.classList.toggle('active', screen === 'quiz');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        function resetRevealState() {
+            answerVisible = false;
+            numberVisible = false;
+            answerBox.textContent = '';
+            numberBox.textContent = '';
+            answerBox.classList.remove('visible');
+            numberBox.classList.remove('visible');
+            showAnswerButton.disabled = false;
+            showNumberButton.disabled = false;
+            gradePanel.hidden=true;
+            setQuizProgress(0,1);
+        }
+
+        function syncFromHistoryEntry() {
+            const entry = history[currentIndex];
+            if (!entry) {
+                currentQuestion = null;
+                answerVisible = false;
+                numberVisible = false;
+                return;
+            }
+
+            currentQuestion = allQuestions.find(q => q.Rbr === entry.rbr) || null;
+            answerVisible = Boolean(entry.answerVisible);
+            numberVisible = Boolean(entry.numberVisible);
+        }
+
+        function syncCurrentEntry() {
+            if (currentIndex < 0 || !history[currentIndex]) return;
+            history[currentIndex].answerVisible = answerVisible;
+            history[currentIndex].numberVisible = numberVisible;
+        }
+
+        function applyRevealState() {
+            if (!currentQuestion) return;
+
+            answerBox.textContent = answerVisible ? `Odgovor: ${currentQuestion.Odgovor}` : '';
+            numberBox.textContent = numberVisible ? `Broj pitanja: ${originalNumber(currentQuestion)}${isMixed()? " · "+sourceName(currentQuestion):""}` : '';
+            answerBox.classList.toggle('visible', answerVisible);
+            numberBox.classList.toggle('visible', numberVisible);
+            showAnswerButton.disabled = answerVisible;
+            showNumberButton.disabled = numberVisible;
+            const isHard = hardQuestions.has(currentQuestion.Rbr);
+            hardButton.classList.toggle('active', isHard);
+            hardButton.setAttribute('aria-pressed', String(isHard));
+            hardButton.title = isHard ? 'Makni oznaku teško' : 'Označi kao teško';
+            const isEasy = easyQuestions.has(currentQuestion.Rbr);
+            easyButton.classList.toggle('active', isEasy);
+            easyButton.setAttribute('aria-pressed', String(isEasy));
+            easyButton.title = isEasy ? 'Makni oznaku prelagano' : 'Označi kao prelagano';
+            easyButton.setAttribute('aria-label', easyButton.title);
+            updateGradePanel();
+        }
+
+        function eligibleHistoryIndex(from, step) {
+            const ids = new Set(getQuestionsForActiveSet().map(q => q.Rbr));
+            for (let i = from + step; i >= 0 && i < history.length; i += step) {
+                if (ids.has(history[i].rbr)) return i;
+            }
+            return -1;
+        }
+
+        function updateQuizNavigation() {
+            const eligible = getQuestionsForActiveSet();
+            const ids = new Set(eligible.map(q => q.Rbr));
+            const position = history.slice(0, currentIndex + 1).filter(entry => ids.has(entry.rbr)).length;
+            const total=sessionTotal(eligible);
+            setQuizProgress(position,total);
+            const prefix = hardOnlyEnabled ? 'Teško pitanje' : 'Pitanje';
+            progress.textContent = currentQuestion && ids.has(currentQuestion.Rbr)
+                ? `${prefix} ${position} od ${total}`
+                : `${position} od ${total} pitanja u filtru`;
+            previousButton.disabled = eligibleHistoryIndex(currentIndex, -1) < 0;
+        }
+
+        function updateSetLabel(set) {
+            setLabel.textContent = displaySet(set) + (hardOnlyEnabled ? ' · samo teška' : '')
+                + (hideEasyEnabled ? ' · bez prelaganih' : '') + (smartEnabled ? ' · pametno' : '');
+        }
+
+        function renderEndOfSet() {
+            const total = sessionTotal();
+            currentQuestion = null;
+            restartSession.hidden=true;
+            currentIndex = history.length;
+            answerVisible = false;
+            numberVisible = false;
+            answerBox.textContent = '';
+            numberBox.textContent = '';
+            answerBox.classList.remove('visible');
+            numberBox.classList.remove('visible');
+            if (hardOnlyEnabled && total === 0) {
+                questionText.textContent = `Nema teških pitanja u ${endSet(activeSet)}`;
+                quizStatus.textContent = 'Označi neka pitanja zvjezdicom ili isključi “Samo teška pitanja”.';
+            } else if (hideEasyEnabled && total === 0) {
+                questionText.textContent = `Nema pitanja za pregled u ${endSet(activeSet)}`;
+                quizStatus.textContent = 'Sva pitanja izostavljena su filtrom. Isključi “Preskoči prelagana pitanja” u izborniku.';
+            } else {
+                questionText.textContent = `Gotovo — završio/la si svih ${total} pitanja u ${endSet(activeSet)}`;
+                quizStatus.textContent = isThematic() ? 'Možeš krenuti ispočetka ili odabrati drugu temu.' : 'Možeš krenuti ispočetka ili odabrati drugi set.';
+            }
+            progress.textContent = total ? `Završeno · ${total}/${total}` : '';
+            setQuizProgress(total,total);
+            gradePanel.hidden=true;
+            previousButton.disabled = eligibleHistoryIndex(history.length, -1) < 0;
+            hardButton.disabled = true;
+            hardButton.classList.remove('active');
+            hardButton.setAttribute('aria-pressed', 'false');
+            easyButton.disabled = true;
+            easyButton.classList.remove('active');
+            easyButton.setAttribute('aria-pressed', 'false');
+            showAnswerButton.disabled = true;
+            showNumberButton.disabled = true;
+            nextButton.textContent = 'Kreni ispočetka';
+            nextButton.onclick = () => startSet(activeSet, true);
+            saveProgress();
+        }
+
+        function renderCurrentQuestion() {
+            syncFromHistoryEntry();
+
+            if (!currentQuestion) {
+                renderEndOfSet();
+                return;
+            }
+
+            restartSession.hidden=false;
+            recordView(currentQuestion);
+            questionText.textContent = currentQuestion.Tekst;
+            quizStatus.textContent = '';
+            updateQuizNavigation();
+            hardButton.disabled = false;
+            easyButton.disabled = false;
+            nextButton.textContent = 'Dalje';
+            nextButton.onclick = goNext;
+            applyRevealState();
+            saveProgress();
+        }
+
+        function appendRandomQuestion() {
+            const question = getRandomQuestion();
+            if (!question) return false;
+
+            history.push({
+                rbr: question.Rbr,
+                answerVisible: false,
+                numberVisible: false
+            });
+            currentIndex = history.length - 1;
+            return true;
+        }
+
+        function performNext() {
+            const nextIndex = eligibleHistoryIndex(currentIndex, 1);
+            if (nextIndex >= 0) {
+                currentIndex = nextIndex;
+                renderCurrentQuestion();
+                return;
+            }
+
+            if (!appendRandomQuestion()) {
+                renderEndOfSet();
+                return;
+            }
+
+            renderCurrentQuestion();
+        }
+
+        function performPrevious() {
+            const previousIndex = eligibleHistoryIndex(currentIndex, -1);
+            if (previousIndex < 0) return;
+            currentIndex = previousIndex;
+            renderCurrentQuestion();
+        }
+
+        function resetCardPosition() {
+            questionCard.classList.remove('dragging');
+            questionCard.style.transform = '';
+            questionCard.style.opacity = '';
+        }
+
+        function snapCardBack() {
+            if (isAnimating) return;
+            questionCard.classList.remove('dragging');
+            questionCard.style.transform = 'translateX(0)';
+            questionCard.style.opacity = '1';
+            window.setTimeout(resetCardPosition, ANIMATION_MS);
+        }
+
+        function animateNavigation(direction, navigationFn) {
+            if (isAnimating) return;
+
+            if (!animationsEnabled) {
+                resetCardPosition();
+                navigationFn();
+                return;
+            }
+
+            isAnimating = true;
+
+            const exitX = direction === 'next' ? '-105%' : '105%';
+            const enterX = direction === 'next' ? '105%' : '-105%';
+
+            questionCard.classList.remove('dragging');
+            questionCard.style.transform = `translateX(${exitX})`;
+            questionCard.style.opacity = '0';
+
+            window.setTimeout(() => {
+                navigationFn();
+                questionCard.classList.add('dragging');
+                questionCard.style.transform = `translateX(${enterX})`;
+                questionCard.style.opacity = '0';
+
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        questionCard.classList.remove('dragging');
+                        questionCard.style.transform = 'translateX(0)';
+                        questionCard.style.opacity = '1';
+
+                        window.setTimeout(() => {
+                            resetCardPosition();
+                            isAnimating = false;
+                        }, ANIMATION_MS);
+                    });
+                });
+            }, ANIMATION_MS);
+        }
+
+        function goNext() {
+            if (nextButton.disabled || isAnimating) return;
+            animateNavigation('next', performNext);
+        }
+
+        function goPrevious() {
+            if (previousButton.disabled || isAnimating) return;
+            animateNavigation('previous', performPrevious);
+        }
+
+        function startSet(set, resetSavedProgress = true) {
+            selectDataset(set);
+            activeSet=set;
+            playedQuestions=new Set();history=[];currentIndex=-1;currentQuestion=null;
+            answerVisible=false;numberVisible=false;
+            updateSetLabel(set);updateFilterLabels();showScreen('quiz');
+            if(resetSavedProgress)clearProgress();
+            performNext();
+        }
+
+        function restoreProgress(saved) {
+            if(!saved || !saved.activeSetId)return false;
+            const set=allSets().find(item=>item.id===saved.activeSetId);
+            if(!set || Boolean(saved.hardOnlyEnabled)!==hardOnlyEnabled || Boolean(saved.hideEasyEnabled)!==hideEasyEnabled || Boolean(saved.smartEnabled)!==smartEnabled)return false;
+            const ids=new Set(allQuestions.filter(q=>matchesSet(q,set)).map(q=>q.Rbr));
+            if(!ids.size)return false;
+            activeSet=set;
+            const oldHistory=Array.isArray(saved.history)?saved.history:[];
+            const validRbr=r=>isMixed()?String(r):Number(r);
+            const oldIndex=Number.isInteger(saved.currentIndex)?saved.currentIndex:oldHistory.length-1;
+            history=oldHistory.filter(e=>e&&ids.has(validRbr(e.rbr))).map(e=>({...e,rbr:validRbr(e.rbr)}));
+            playedQuestions=new Set(history.map(e=>e.rbr));
+            currentIndex=oldHistory.slice(0,oldIndex+1).filter(e=>e&&ids.has(validRbr(e.rbr))).length-1;
+            if(oldIndex>=oldHistory.length)currentIndex=history.length;
+            updateSetLabel(set);updateFilterLabels();showScreen('quiz');
+            if(currentIndex===history.length) {
+                // Ako je CSV proširen otkrij nova pitanja umjesto lažnog završetka.
+                performNext();
+            } else if(currentIndex>=0 && getQuestionsForActiveSet().some(q=>q.Rbr===history[currentIndex]?.rbr))renderCurrentQuestion();
+            else performNext();
+            if(currentQuestion)quizStatus.textContent='Nastavljeno od zadnjeg spremljenog mjesta.';
+            return true;
+        }
+
+
+        function isQuizActive() {
+            return quizScreen.classList.contains('active');
+        }
+
+        function isTypingOrButtonTarget(target) {
+            if (!target) return false;
+            const tagName = target.tagName ? target.tagName.toLowerCase() : '';
+            return ['input', 'textarea', 'select', 'button', 'a'].includes(tagName) || Boolean(target.closest?.('button, a'));
+        }
+
+        function handleKeyboardNavigation(event) {
+            if (!isQuizActive() || isTypingOrButtonTarget(event.target)) return;
+
+            if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                if (!previousButton.disabled) goPrevious();
+            }
+
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                if (!nextButton.disabled) nextButton.click();
+            }
+        }
+
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchCurrentX = 0;
+        let touchStartedOnControl = false;
+        let isDraggingCard = false;
+
+        function handleTouchStart(event) {
+            if (!isQuizActive() || event.touches.length !== 1 || isAnimating) return;
+
+            touchStartedOnControl = isTypingOrButtonTarget(event.target);
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+            touchCurrentX = touchStartX;
+            isDraggingCard = false;
+        }
+
+        function handleTouchMove(event) {
+            if (!isQuizActive() || touchStartedOnControl || event.touches.length !== 1 || isAnimating) return;
+
+            touchCurrentX = event.touches[0].clientX;
+            const touchCurrentY = event.touches[0].clientY;
+            const deltaX = touchCurrentX - touchStartX;
+            const deltaY = touchCurrentY - touchStartY;
+
+            if (!isDraggingCard) {
+                if (Math.abs(deltaX) < 12) return;
+                if (Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+                isDraggingCard = true;
+                if (animationsEnabled) questionCard.classList.add('dragging');
+            }
+
+            event.preventDefault();
+
+            if (!animationsEnabled) return;
+
+            const limitedDelta = Math.max(-SWIPE_DRAG_LIMIT, Math.min(SWIPE_DRAG_LIMIT, deltaX));
+            const opacity = Math.max(0.65, 1 - Math.abs(limitedDelta) / 360);
+            questionCard.style.transform = `translateX(${limitedDelta}px) rotate(${limitedDelta / 36}deg)`;
+            questionCard.style.opacity = String(opacity);
+        }
+
+        function handleTouchEnd(event) {
+            if (!isQuizActive() || touchStartedOnControl || event.changedTouches.length !== 1 || isAnimating) return;
+
+            const touchEndX = event.changedTouches[0].clientX;
+            const touchEndY = event.changedTouches[0].clientY;
+            const deltaX = touchEndX - touchStartX;
+            const deltaY = touchEndY - touchStartY;
+
+            isDraggingCard = false;
+
+            if (Math.abs(deltaX) < SWIPE_MIN_DISTANCE ||
+                Math.abs(deltaY) > SWIPE_MAX_VERTICAL_DRIFT ||
+                Math.abs(deltaX) < Math.abs(deltaY) * 1.25) {
+                if (animationsEnabled) snapCardBack();
+                else resetCardPosition();
+                return;
+            }
+
+            if (deltaX > 0 && !previousButton.disabled) {
+                animateNavigation('previous', performPrevious);
+            } else if (deltaX < 0 && !nextButton.disabled) {
+                animateNavigation('next', performNext);
+            } else {
+                if (animationsEnabled) snapCardBack();
+                else resetCardPosition();
+            }
+        }
+
+        function renderSetButtons() {
+            setGrid.replaceChildren();
+            setGrid.classList.toggle('mixed-grid',isMixed());
+            for(const set of allSets()) {
+                const questions=isMixed()?allQuestions:isThematic()?(themeData.get(set.id)||[]):allQuestions.filter(q=>matchesSet(q,set));
+                const hardIds=isThematic()?readQuestionIds('papKvizAndroidHardQuestionsV1:theme:'+set.id):hardQuestions;
+                const easyIds=isThematic()?readQuestionIds('papKvizAndroidEasyQuestionsV1:theme:'+set.id):easyQuestions;
+                const eligible=questions.filter(q=>questionMatchesFilters(q,hardIds,easyIds));
+                const count=Math.min(eligible.length,set.limit??Infinity);
+                const button=document.createElement('button');button.type='button';button.className='set-button';
+                const title=document.createElement('strong');title.textContent=set.name||'Set '+set.id;
+                const subtitle=document.createElement('span');subtitle.textContent=set.name?count+' pitanja':set.min+'-'+set.max+(hardOnlyEnabled||hideEasyEnabled?' · '+count+' pitanja':'');
+                button.append(title,subtitle);
+                button.disabled=isLoading||!count||mixedBlocked();
+                if(mixedBlocked()) {
+                    const detail=document.createElement('span');detail.className='session-status';
+                    detail.textContent='Neki odabrani izvori nisu dostupni. Isključi ih ili pokušaj ponovno.';button.append(detail);
+                } else if(count) {
+                    const saved=savedFor(set);
+                    const ids=new Set(eligible.map(q=>q.Rbr));
+                    const played=new Set((saved?.history||[]).map(e=>e.rbr).filter(id=>ids.has(id))).size;
+                    const done=Math.min(played,count);
+                    const detail=document.createElement('span');detail.className='session-status';
+                    detail.textContent=done+'/'+count+' pregledano'+(done===count?' · Završeno ✓':done?' · Nastavi':'');
+                    button.append(makeProgress(done,count),detail);
+                } else {
+                    const detail=document.createElement('span');detail.className='session-status';
+                    detail.textContent=themeErrors.has(set.id)?'Greška pri učitavanju':questions.length?'Nema pitanja u filtru':'Još nema pitanja';
+                    button.append(detail);
+                }
+                button.onclick=()=>openSet(set);
+                setGrid.append(button);
+            }
+            if(!statsPanel.hidden)renderStatistics();
+        }
+
+        previousButton.onclick = goPrevious;
+        document.addEventListener('keydown', handleKeyboardNavigation);
+        document.addEventListener('touchstart', handleTouchStart, { passive: true });
+        document.addEventListener('touchmove', handleTouchMove, { passive: false });
+        document.addEventListener('touchend', handleTouchEnd, { passive: true });
+        document.addEventListener('touchcancel', snapCardBack, { passive: true });
+
+        showAnswerButton.onclick = () => {
+            if (!currentQuestion) return;
+            answerVisible = true;
+            syncCurrentEntry();
+            applyRevealState();
+            saveProgress();
+        };
+
+        showNumberButton.onclick = () => {
+            if (!currentQuestion) return;
+            numberVisible = true;
+            syncCurrentEntry();
+            applyRevealState();
+            saveProgress();
+        };
+
+        hardButton.onclick = () => {
+            if (!currentQuestion) return;
+            if (hardQuestions.has(currentQuestion.Rbr)) {
+                hardQuestions.delete(currentQuestion.Rbr);
+            } else {
+                hardQuestions.add(currentQuestion.Rbr);
+                if (easyQuestions.delete(currentQuestion.Rbr)) saveEasyQuestions();
+            }
+            saveHardQuestions();
+            applyRevealState();
+            updateQuizNavigation();
+        };
+
+        easyButton.onclick = () => {
+            if (!currentQuestion) return;
+            const id = currentQuestion.Rbr;
+            if (easyQuestions.has(id)) {
+                easyQuestions.delete(id);
+                quizStatus.textContent = 'Oznaka prelagano uklonjena.';
+            } else {
+                easyQuestions.add(id);
+                if (hardQuestions.delete(id)) saveHardQuestions();
+                quizStatus.textContent = hideEasyEnabled ? 'Prelagano — preskače se u daljnjem pregledu.' : 'Označeno kao prelagano.';
+            }
+            saveEasyQuestions();
+            applyRevealState();
+            updateQuizNavigation();
+        };
+
+        changeSetButton.onclick = () => {
+            if (isAnimating) return;
+            showScreen('set');
+            activeSet = null;
+            updateFilterLabels();
+            renderSetButtons();
+            quizStatus.textContent = '';
+        };
+
+        animationsToggle.addEventListener('change', () => {
+            animationsEnabled = animationsToggle.checked;
+            saveSettings();
+            resetCardPosition();
+        });
+
+        hardOnlyToggle.addEventListener('change', () => {
+            hardOnlyEnabled = hardOnlyToggle.checked;
+            saveSettings();
+            updateFilterLabels();
+            renderSetButtons();
+        });
+
+        hideEasyToggle.addEventListener('change', () => {
+            hideEasyEnabled = hideEasyToggle.checked;
+            saveSettings();
+            updateFilterLabels();
+            renderSetButtons();
+        });
+
+        smartToggle.addEventListener('change',()=>{
+            smartEnabled=smartToggle.checked;saveSettings();renderSetButtons();
+        });
+        for(const el of [...mixSources,mixAmount])el.addEventListener('change',()=>{
+            saveSettings();if(isMixed()){prepareMixed();updateFilterLabels();renderSetButtons();}
+        });
+        async function loadSuperset(id, resume = false) {
+            if(isLoading)return;
+            isLoading=true;activeSuperset=id;activeTopic=null;THEMES=[];themeData=new Map();themeErrors=new Map();mixedData=[];mixedUnavailable=new Set();
+            activeSet=null;allQuestions=[];hardQuestions=new Set();easyQuestions=new Set();playedQuestions=new Set();
+            history=[];currentIndex=-1;currentQuestion=null;resetRevealState();
+            document.getElementById('selection-heading').textContent=isMixed()?'Miješani trening':isThematic()?'Odaberi temu':'Odaberi set';
+            document.getElementById('selection-description').textContent=isMixed()?'Odaberi izvore i broj pitanja.':isThematic()?'Odaberi temu.':'Odaberi set pitanja.';
+            mixConfig.hidden=!isMixed();
+            changeSetButton.textContent=isMixed()?'Izbornik':isThematic()?'Promijeni temu':'Promijeni set';
+            supersetSelect.value=id;
+            const controls=[supersetSelect,hardOnlyToggle,hideEasyToggle,smartToggle,...mixSources,mixAmount];
+            controls.forEach(el=>el.disabled=true);
+            updateFilterLabels();loadStatus.classList.remove('error');loadStatus.textContent='Učitavam pitanja...';renderSetButtons();
+            try {
+                let total=0;let notes=[];
+                if(isMixed()) {
+                    notes=await loadMixed();
+                    total=mixedData.length;
+                } else if(isThematic()) {
+                    const found=await loadThemes();
+                    total=[...themeData.values()].reduce((sum,questions)=>sum+questions.length,0);
+                    if(found.cached)notes.push('Koristi se zadnji spremljeni popis tema');
+                    if(themeErrors.size)notes.push('Nije moguće učitati: '+THEMES.filter(t=>themeErrors.has(t.id)).map(t=>t.name).join(', '));
+                    // Uvoz starog napretka svih dostupnih tema bez mijenjanja oznaka.
+                    const formerTopic=localStorage.getItem(LAST_THEME_KEY);
+                    const ordered=[...THEMES].sort((a,b)=>Number(b.id===formerTopic)-Number(a.id===formerTopic));
+                    for(const topic of ordered){activeTopic=topic;migrateLegacy();}
+                    activeTopic=null;
+                } else {
+                    allQuestions=await loadCSV(SUPERSETS[id]);loadHardQuestions();loadEasyQuestions();
+                    total=allQuestions.length;migrateLegacy();
+                }
+                loadStatus.textContent=total?'Učitano '+total+' pitanja.':'Nema dostupnih pitanja.';
+                if(notes.length){loadStatus.textContent+=' · '+notes.join(' · ');loadStatus.classList.add('error');}
+                updateFilterLabels();
+                if(resume){
+                    const last=safeRead(lastKey(),null);
+                    const set=allSets().find(s=>s.id===last);
+                    if(set && !mixedBlocked()){selectDataset(set);const saved=savedFor(set);if(saved)restoreProgress(saved);}
+                }
+            }catch(error){allQuestions=[];loadStatus.textContent=error.message||'Greška pri učitavanju.';loadStatus.classList.add('error');}
+            finally{isLoading=false;controls.forEach(el=>el.disabled=false);renderSetButtons();}
+        }
+
+        supersetSelect.addEventListener('change', async () => {
+            await loadSuperset(supersetSelect.value);
+            saveSettings();
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            loadSettings();
+            await loadSuperset(activeSuperset, true);
+        });
+        // DualSense / standardni Gamepad API (PC preglednici).
+        (() => {
+            if (typeof navigator.getGamepads !== 'function') return;
+
+            const indicator = document.getElementById('gamepad-status');
+            const help = document.getElementById('gamepad-help');
+            const labels = {
+                quiz: '← / L1 Prethodno · → / R1 Dalje · ✕ Odgovor · □ Broj · △ Teško · R2 Prelagano · ↑ Znao · ↓ Nisam znao · ○ Izbornik · Options Novi krug',
+                menu: 'Strelice: odabir · ✕: potvrda · na izborniku sezone ili broja pitanja ← / →: promjena vrijednosti'
+            };
+            let selectedPad = null;
+            let previous = [];
+            let highlighted = null;
+            let wasActive = false;
+            let controllerNavigation = false;
+
+            function clearHighlight() {
+                if (highlighted) highlighted.classList.remove('gamepad-selected');
+                highlighted = null;
+            }
+
+            function menuControls() {
+                return [supersetSelect,...(isMixed()?[...mixSources,mixAmount]:[]), ...setGrid.querySelectorAll('button'), smartToggle, animationsToggle, hardOnlyToggle, hideEasyToggle, statsToggle].filter(el => !el.disabled);
+            }
+
+            function visualElement(el) {
+                return el.matches('input[type="checkbox"]') ? el.closest('label') : el;
+            }
+
+            function highlight(el, scroll = false) {
+                clearHighlight();
+                if (!el) return;
+                highlighted = visualElement(el);
+                highlighted.classList.add('gamepad-selected');
+                if (scroll) highlighted.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            }
+
+            function currentMenuControl() {
+                const controls = menuControls();
+                return controls.find(el => visualElement(el) === highlighted) || controls[0];
+            }
+
+            function cycleSelect(el,step) {
+                const count = el.options.length;
+                if (el.disabled || !count) return;
+                el.selectedIndex = (el.selectedIndex + step + count) % count;
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            function moveMenu(direction) {
+                const current = currentMenuControl();
+                if (!current) return;
+                if ((current === supersetSelect || current===mixAmount) && (direction === 'left' || direction === 'right')) {
+                    cycleSelect(current,direction === 'right' ? 1 : -1);
+                    return;
+                }
+                const center = el => {
+                    const rect = visualElement(el).getBoundingClientRect();
+                    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+                };
+                const origin = center(current);
+                const vertical = direction === 'up' || direction === 'down';
+                const sign = direction === 'up' || direction === 'left' ? -1 : 1;
+                const candidates = menuControls().filter(el => el !== current).map(el => {
+                    const point = center(el);
+                    return { el, forward: sign * (vertical ? point.y - origin.y : point.x - origin.x),
+                        cross: Math.abs(vertical ? point.x - origin.x : point.y - origin.y) };
+                }).filter(item => item.forward > 6 && (vertical || item.cross < 24));
+                const nearest = Math.min(...candidates.map(item => item.forward));
+                const row = candidates.filter(item => item.forward <= nearest + 20);
+                row.sort((a, b) => a.cross - b.cross || a.forward - b.forward);
+                highlight(row[0]?.el || current, true);
+            }
+
+            function clickEnabled(el) {
+                if (el && !el.disabled) el.click();
+            }
+
+            function handleController(pressed) {
+                if (isLoading || isAnimating) return;
+                if (isQuizActive()) {
+                    if (pressed(1)) clickEnabled(changeSetButton);
+                    else if (pressed(0)) clickEnabled(showAnswerButton);
+                    else if (pressed(2)) clickEnabled(showNumberButton);
+                    else if (pressed(3)) clickEnabled(hardButton);
+                    else if (pressed(7)) clickEnabled(easyButton);
+                    else if (pressed(9)) clickEnabled(restartSession);
+                    else if (pressed(12) && !gradePanel.hidden) clickEnabled(gradeYes);
+                    else if (pressed(13) && !gradePanel.hidden) clickEnabled(gradeNo);
+                    else if (pressed(14) || pressed(4)) clickEnabled(previousButton);
+                    else if (pressed(15) || pressed(5)) clickEnabled(nextButton);
+                } else {
+                    if (pressed(0)) {
+                        const current = currentMenuControl();
+                        if (current === supersetSelect || current===mixAmount) cycleSelect(current,1);
+                        else clickEnabled(current);
+                    } else if (pressed(12)) moveMenu('up');
+                    else if (pressed(13)) moveMenu('down');
+                    else if (pressed(14) || pressed(4)) moveMenu('left');
+                    else if (pressed(15) || pressed(5)) moveMenu('right');
+                    else if (pressed(1)) highlight(supersetSelect, true);
+                }
+            }
+
+            function pollGamepad() {
+                // Pratimo samo jedan kontroler i samo novo pritiskanje tipke.
+                // Nakon povratka na karticu prvo sinkroniziramo stanje bez akcija.
+                let pads = [];
+                try { pads = Array.from(navigator.getGamepads()).filter(p => p && p.connected); }
+                catch { /* API može biti onemogućen pravilima preglednika. */ }
+                const pad = pads.find(p => p.index === selectedPad && p.mapping === 'standard')
+                    || pads.find(p => p.mapping === 'standard');
+                const active = !document.hidden && document.hasFocus();
+                const quiz = isQuizActive();
+                const nextIndicator = pad ? '🎮 Kontroler povezan'
+                    : pads.length ? '🎮 Kontroler prepoznat, ali bez standardnog rasporeda tipki' : '';
+                indicator.hidden = !nextIndicator;
+                if (indicator.textContent !== nextIndicator) indicator.textContent = nextIndicator;
+                help.hidden = !pad;
+                if (pad && help.textContent !== (quiz ? labels.quiz : labels.menu)) {
+                    help.textContent = quiz ? labels.quiz : labels.menu;
+                }
+                if (!pad) {
+                    selectedPad = null;
+                    previous = [];
+                    controllerNavigation = false;
+                    clearHighlight();
+                } else {
+                    const now = pad.buttons.map(button => button.pressed || button.value >= 0.6);
+                    const samePad = selectedPad === pad.index;
+                    const pressed = i => Boolean(now[i] && !previous[i]);
+                    if (samePad && wasActive && active && now.some((value, i) => value && !previous[i])) {
+                        controllerNavigation = true;
+                        if (!quiz && !isLoading && !highlighted) highlight(currentMenuControl());
+                        handleController(pressed);
+                    }
+                    previous = now;
+                    selectedPad = pad.index;
+                    if (isQuizActive() || isLoading || !controllerNavigation) clearHighlight();
+                    else if (!menuControls().some(el => visualElement(el) === highlighted)) highlight(currentMenuControl());
+                }
+                wasActive = active;
+                requestAnimationFrame(pollGamepad);
+            }
+
+            // Miš/tipkovnica zadržavaju uobičajeno ponašanje, bez gamepad fokusa.
+            document.addEventListener('pointerdown', () => { controllerNavigation = false; clearHighlight(); });
+            document.addEventListener('keydown', () => { controllerNavigation = false; clearHighlight(); });
+            requestAnimationFrame(pollGamepad);
+        })();
+    </script>
+</body>
+</html>
